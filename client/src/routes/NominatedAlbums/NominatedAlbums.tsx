@@ -34,8 +34,8 @@ export const NominatedAlbumsList: React.FC = () => {
   React.useEffect(() => {
     const fetchData = async () => {
       const nominatedAlbums = await getNominatedAlbums([
-        "nomination-global-2024",
-        "nomination-czech-2024",
+        "nomination-global-2025",
+        "nomination-czech-2025",
       ]);
       setNominatedAlbums(nominatedAlbums.data);
 
@@ -44,7 +44,7 @@ export const NominatedAlbumsList: React.FC = () => {
 
       const votingGlobal =
         results.data
-          .find((result) => result.type === "nomination-global-2024")
+          .find((result) => result.type === "nomination-global-2025")
           ?.results.filter(
             (vote) =>
               vote.countOfVoters >= MIN_COUNT_OF_VOTERS ||
@@ -56,7 +56,7 @@ export const NominatedAlbumsList: React.FC = () => {
 
       const votingCzech =
         results.data
-          .find((result) => result.type === "nomination-czech-2024")
+          .find((result) => result.type === "nomination-czech-2025")
           ?.results.filter(
             (vote) =>
               vote.countOfVoters >= MIN_COUNT_OF_VOTERS ||
@@ -120,7 +120,7 @@ export const NominatedAlbumsList: React.FC = () => {
           <NominatedAlbumsListTable
             results={
               nominatedAlbums
-                .filter((vote) => vote.type === "nomination-global-2024")[0]
+                .filter((vote) => vote.type === "nomination-global-2025")[0]
                 ?.results.sort((a, b) => a.artist.localeCompare(b.artist)) ?? []
             }
           />
@@ -128,7 +128,7 @@ export const NominatedAlbumsList: React.FC = () => {
           <NominatedAlbumsListTable
             results={
               nominatedAlbums
-                .filter((vote) => vote.type === "nomination-czech-2024")[0]
+                .filter((vote) => vote.type === "nomination-czech-2025")[0]
                 ?.results.sort((a, b) => a.artist.localeCompare(b.artist)) ?? []
             }
           />{" "}
@@ -150,7 +150,7 @@ export const NominatedAlbumsList: React.FC = () => {
           <ResultsListTable
             results={
               results.filter(
-                (vote) => vote.type === "nomination-global-2024"
+                (vote) => vote.type === "nomination-global-2025"
               )[0]?.results ?? []
             }
             showWriteColumn={false}
@@ -159,7 +159,7 @@ export const NominatedAlbumsList: React.FC = () => {
           <h2>Česká alba</h2>
           <ResultsListTable
             results={
-              results.filter((vote) => vote.type === "nomination-czech-2024")[0]
+              results.filter((vote) => vote.type === "nomination-czech-2025")[0]
                 ?.results ?? []
             }
             showWriteColumn={false}

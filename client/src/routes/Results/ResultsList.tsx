@@ -49,7 +49,7 @@ export const ResultsList: React.FC = () => {
     const allVotes = await getAllVotes();
 
     const currentVotes = allVotes.data.filter(
-      (vote) => vote.type === "global-2024" || vote.type === "czech-2024"
+      (vote) => vote.type === "global-2025" || vote.type === "czech-2025"
     );
 
     setCurrentVotes(currentVotes);
@@ -118,7 +118,7 @@ export const ResultsList: React.FC = () => {
             <h2>Zahraniční alba</h2>
             <ResultsListTable
               results={
-                results.filter((vote) => vote.type === "global-2024")[0]
+                results.filter((vote) => vote.type === "global-2025")[0]
                   ?.results ?? []
               }
               currentVotes={currentVotes}
@@ -130,7 +130,7 @@ export const ResultsList: React.FC = () => {
             <h2>Česká alba</h2>
             <ResultsListTable
               results={
-                results.filter((vote) => vote.type === "czech-2024")[0]
+                results.filter((vote) => vote.type === "czech-2025")[0]
                   ?.results ?? []
               }
               currentVotes={currentVotes}
