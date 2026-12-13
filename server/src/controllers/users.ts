@@ -62,16 +62,42 @@ export const getAllUsers = async (
     const user = await User.findById({ _id: req.verifiedUser?._id });
 
     if (user?.role.includes(Role.ADMIN)) {
-      const users = await User.aggregate([
-        {
-          $project: {
-            name: 1,
-            email: 1,
-            picture: 1,
-            role: 1,
-          },
-        },
-      ]);
+      const voteTypes =
+        typeof req.query.voteTypes === "string" && req.query.voteTypes
+          ? req.query.voteTypes.split(",")
+          : [];
+      const projection = {
+        login: 1,
+        name: 1,
+        email: 1,
+        picture: 1,
+        role: 1,
+        active: 1,
+      };
+      const users = await User.aggregate(
+        voteTypes.length === 0
+          ? [{ $project: projection }]
+          : [
+              {
+                $lookup: {
+                  from: "votes",
+                  let: { accountId: "$_id" },
+                  pipeline: [
+                    {
+                      $match: {
+                        type: { $in: voteTypes },
+                        $expr: { $eq: ["$userId", "$$accountId"] },
+                      },
+                    },
+                    { $group: { _id: "$type", count: { $sum: 1 } } },
+                    { $project: { _id: 0, type: "$_id", count: 1 } },
+                  ],
+                  as: "voteCounts",
+                },
+              },
+              { $project: { ...projection, voteCounts: 1 } },
+            ]
+      );
 
       return res.json(users);
     }
