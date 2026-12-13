@@ -45,12 +45,13 @@ export const authorize = async (token: string) => {
   return tokenResponse.data;
 };
 
-export const getAllUsers = async () => {
+export const getAllUsers = async (voteTypes?: string[]) => {
   const token = localStorage.getItem("auth-token");
 
   return axios.get<User[]>(
     `${process.env.REACT_APP_BACKEND_API_URL}/v1/users/all`,
     {
+      params: { voteTypes: voteTypes?.join(",") },
       headers: {
         "x-auth-token": token,
       },

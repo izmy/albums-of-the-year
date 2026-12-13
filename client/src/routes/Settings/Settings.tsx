@@ -12,18 +12,38 @@ import { Alert } from "@material-ui/lab";
 import * as React from "react";
 import { LoadingSpinner } from "../../components/LoadingSpinner";
 import { StyledTableCell, StyledTableRow } from "../../components/StyledTable";
+import {
+  activeChartTypes,
+  editionYear,
+  nominationChartTypes,
+  votingChartTypes,
+} from "../../config/config";
 import { ConstantsPhase } from "../../models/constants.types";
 import { Role, User } from "../../models/user.types";
 import { updatePhase } from "../../services/api/constantsApi";
 import { getAllUsers, updateUserRole } from "../../services/api/usersApi";
 import { UserContext } from "../../services/UserContext";
-import SupervisorAccountIcon from "@material-ui/icons/SupervisorAccount";
 import { isAdmin } from "../../utils/users.utils";
 
 const phaseLabels: Record<ConstantsPhase, string> = {
   NOMINATION: "Nominace",
   VOTING: "Hlasování",
   RESULTS: "Výsledky",
+};
+
+const submissionColumns = [
+  { phase: "NOMINATION", label: "Nominace", types: nominationChartTypes },
+  { phase: "VOTING", label: "Hlasování", types: votingChartTypes },
+];
+
+const submissionStatus = (user: User, types: readonly string[]) => {
+  if (!user.voteCounts) return "—";
+
+  const count = user.voteCounts.reduce(
+    (total, vote) => total + (types.includes(vote.type) ? vote.count : 0),
+    0
+  );
+  return count > 0 ? `Odevzdáno (${count})` : "Bez hlasů";
 };
 
 export const Settings: React.FC = () => {
@@ -35,6 +55,9 @@ export const Settings: React.FC = () => {
     "idle" | "saving" | "saved" | "error"
   >("idle");
   const currentPhase = userData?.phase;
+  const visibleSubmissionColumns = submissionColumns.filter(
+    (column) => currentPhase === "RESULTS" || currentPhase === column.phase
+  );
 
   const handleSavePhase = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -70,7 +93,7 @@ export const Settings: React.FC = () => {
   }, []);
 
   const reloadUsers = async () => {
-    const allUsers = await getAllUsers();
+    const allUsers = await getAllUsers(activeChartTypes);
 
     setUsers(allUsers.data);
     setLoading(false);
@@ -89,6 +112,20 @@ export const Settings: React.FC = () => {
   if (loading) {
     return <LoadingSpinner />;
   }
+
+  const sortedUsers = [...users].sort((a, b) =>
+    a.name.localeCompare(b.name, "cs")
+  );
+  const userGroups = [
+    {
+      title: "Aktivní",
+      users: sortedUsers.filter((user) => user.active !== false),
+    },
+    {
+      title: "Neaktivní",
+      users: sortedUsers.filter((user) => user.active === false),
+    },
+  ];
 
   return (
     <div>
@@ -146,45 +183,60 @@ export const Settings: React.FC = () => {
           <TableHead>
             <StyledTableRow>
               <StyledTableCell>Jméno</StyledTableCell>
+              <StyledTableCell>Nick</StyledTableCell>
               <StyledTableCell>Email</StyledTableCell>
               <StyledTableCell>Role</StyledTableCell>
+              {visibleSubmissionColumns.map((column) => (
+                <StyledTableCell key={column.phase}>
+                  {column.label} {editionYear}
+                </StyledTableCell>
+              ))}
               <StyledTableCell>Akce</StyledTableCell>
             </StyledTableRow>
           </TableHead>
-          <TableBody>
-            {users.map((user) => (
-              <StyledTableRow key={`${user._id}`}>
-                <StyledTableCell scope="row">{user.name}</StyledTableCell>
-                <StyledTableCell scope="row">{user.email}</StyledTableCell>
-                <StyledTableCell scope="row">
-                  {user.role.join(", ")}
-                </StyledTableCell>
-                <StyledTableCell scope="row">
-                  {isAdmin(user.role) ? (
-                    <Button
-                      variant="contained"
-                      color="secondary"
-                      size="small"
-                      onClick={() => handleChangeAdminRole(user)}
-                      startIcon={<SupervisorAccountIcon />}
-                    >
-                      Odebrat ADMIN roli
-                    </Button>
-                  ) : (
-                    <Button
-                      variant="contained"
-                      color="primary"
-                      size="small"
-                      onClick={() => handleChangeAdminRole(user)}
-                      startIcon={<SupervisorAccountIcon />}
-                    >
-                      Přidat ADMIN roli
-                    </Button>
-                  )}
+          {userGroups.map((group) => (
+            <TableBody key={group.title}>
+              <StyledTableRow>
+                <StyledTableCell
+                  component="th"
+                  role="rowheader"
+                  scope="rowgroup"
+                  colSpan={5 + visibleSubmissionColumns.length}
+                >
+                  <strong>
+                    {group.title} ({group.users.length})
+                  </strong>
                 </StyledTableCell>
               </StyledTableRow>
-            ))}
-          </TableBody>
+              {group.users.map((user) => (
+                <StyledTableRow key={user._id}>
+                  <StyledTableCell component="th" role="rowheader" scope="row">
+                    {user.name}
+                  </StyledTableCell>
+                  <StyledTableCell>{user.login}</StyledTableCell>
+                  <StyledTableCell>{user.email}</StyledTableCell>
+                  <StyledTableCell>{user.role.join(", ")}</StyledTableCell>
+                  {visibleSubmissionColumns.map((column) => (
+                    <StyledTableCell key={column.phase}>
+                      {submissionStatus(user, column.types)}
+                    </StyledTableCell>
+                  ))}
+                  <StyledTableCell>
+                    <Button
+                      variant="contained"
+                      color={isAdmin(user.role) ? "secondary" : "primary"}
+                      size="small"
+                      onClick={() => handleChangeAdminRole(user)}
+                    >
+                      {isAdmin(user.role)
+                        ? "Odebrat ADMIN roli"
+                        : "Přidat ADMIN roli"}
+                    </Button>
+                  </StyledTableCell>
+                </StyledTableRow>
+              ))}
+            </TableBody>
+          ))}
         </Table>
       </TableContainer>
     </div>

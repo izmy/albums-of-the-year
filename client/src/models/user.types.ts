@@ -14,6 +14,8 @@ export type User = {
   email: string;
   role: Role[];
   picture?: string;
+  active?: boolean;
+  voteCounts?: { type: string; count: number }[];
 };
 
 export type UserData = {
