@@ -116,16 +116,8 @@ export const Settings: React.FC = () => {
   const sortedUsers = [...users].sort((a, b) =>
     a.name.localeCompare(b.name, "cs")
   );
-  const userGroups = [
-    {
-      title: "Aktivní",
-      users: sortedUsers.filter((user) => user.active !== false),
-    },
-    {
-      title: "Neaktivní",
-      users: sortedUsers.filter((user) => user.active === false),
-    },
-  ];
+  const activeUsers = sortedUsers.filter((user) => user.active !== false);
+  const inactiveUsers = sortedUsers.filter((user) => user.active === false);
 
   return (
     <div>
@@ -178,8 +170,9 @@ export const Settings: React.FC = () => {
         )}
       </Box>
 
+      <h2 id="active-users-heading">Aktivní uživatelé</h2>
       <TableContainer component={Paper}>
-        <Table aria-label="Seznam uživatelů">
+        <Table aria-labelledby="active-users-heading">
           <TableHead>
             <StyledTableRow>
               <StyledTableCell>Jméno</StyledTableCell>
@@ -194,51 +187,63 @@ export const Settings: React.FC = () => {
               <StyledTableCell>Akce</StyledTableCell>
             </StyledTableRow>
           </TableHead>
-          {userGroups.map((group) => (
-            <TableBody key={group.title}>
-              <StyledTableRow>
-                <StyledTableCell
-                  component="th"
-                  role="rowheader"
-                  scope="rowgroup"
-                  colSpan={5 + visibleSubmissionColumns.length}
-                >
-                  <strong>
-                    {group.title} ({group.users.length})
-                  </strong>
+          <TableBody>
+            {activeUsers.map((user) => (
+              <StyledTableRow key={user._id}>
+                <StyledTableCell component="th" role="rowheader" scope="row">
+                  {user.name}
+                </StyledTableCell>
+                <StyledTableCell>{user.login}</StyledTableCell>
+                <StyledTableCell>{user.email}</StyledTableCell>
+                <StyledTableCell>{user.role.join(", ")}</StyledTableCell>
+                {visibleSubmissionColumns.map((column) => (
+                  <StyledTableCell key={column.phase}>
+                    {submissionStatus(user, column.types)}
+                  </StyledTableCell>
+                ))}
+                <StyledTableCell>
+                  <Button
+                    variant="contained"
+                    color={isAdmin(user.role) ? "secondary" : "primary"}
+                    size="small"
+                    onClick={() => handleChangeAdminRole(user)}
+                  >
+                    {isAdmin(user.role)
+                      ? "Odebrat ADMIN roli"
+                      : "Přidat ADMIN roli"}
+                  </Button>
                 </StyledTableCell>
               </StyledTableRow>
-              {group.users.map((user) => (
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
+
+      <Box mt={4}>
+        <h2 id="inactive-users-heading">Neaktivní uživatelé</h2>
+        <TableContainer component={Paper}>
+          <Table aria-labelledby="inactive-users-heading">
+            <TableHead>
+              <StyledTableRow>
+                <StyledTableCell>Jméno</StyledTableCell>
+                <StyledTableCell>Nick</StyledTableCell>
+                <StyledTableCell>Email</StyledTableCell>
+              </StyledTableRow>
+            </TableHead>
+            <TableBody>
+              {inactiveUsers.map((user) => (
                 <StyledTableRow key={user._id}>
                   <StyledTableCell component="th" role="rowheader" scope="row">
                     {user.name}
                   </StyledTableCell>
                   <StyledTableCell>{user.login}</StyledTableCell>
                   <StyledTableCell>{user.email}</StyledTableCell>
-                  <StyledTableCell>{user.role.join(", ")}</StyledTableCell>
-                  {visibleSubmissionColumns.map((column) => (
-                    <StyledTableCell key={column.phase}>
-                      {submissionStatus(user, column.types)}
-                    </StyledTableCell>
-                  ))}
-                  <StyledTableCell>
-                    <Button
-                      variant="contained"
-                      color={isAdmin(user.role) ? "secondary" : "primary"}
-                      size="small"
-                      onClick={() => handleChangeAdminRole(user)}
-                    >
-                      {isAdmin(user.role)
-                        ? "Odebrat ADMIN roli"
-                        : "Přidat ADMIN roli"}
-                    </Button>
-                  </StyledTableCell>
                 </StyledTableRow>
               ))}
             </TableBody>
-          ))}
-        </Table>
-      </TableContainer>
+          </Table>
+        </TableContainer>
+      </Box>
     </div>
   );
 };
