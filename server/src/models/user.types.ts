@@ -14,6 +14,7 @@ export interface User extends mongoose.Document {
   role: Role[];
   picture: string;
   showVotes: boolean;
+  active?: boolean;
 }
 
 const userSchema = new mongoose.Schema({
@@ -24,6 +25,7 @@ const userSchema = new mongoose.Schema({
   password: { type: String, required: false },
   role: { type: [String], required: false },
   showVotes: { type: Boolean, required: false },
+  active: { type: Boolean, default: true },
 });
 
 export default mongoose.model<User>("users", userSchema);

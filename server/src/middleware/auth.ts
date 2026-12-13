@@ -1,5 +1,6 @@
 import * as express from "express";
 import jwt from "jsonwebtoken";
+import User from "../models/user.types";
 
 interface VerifiedUserData {
   _id: string;
@@ -31,6 +32,15 @@ export const auth = async (
       return res
         .status(401)
         .json({ msg: "Token verification failed, authorization denied." });
+    }
+
+    if (!verified._id) {
+      return res.status(401).json({ msg: "Invalid account." });
+    }
+
+    const user = await User.findById(verified._id).select("active");
+    if (!user || user.active === false) {
+      return res.status(403).json({ msg: "Account is unavailable." });
     }
 
     req.verifiedUser = verified;

@@ -18,6 +18,10 @@ export const loginController = async (
         .json({ msg: `Uživatel s loginem "${login}" nenalezen.` });
     }
 
+    if (user.active === false) {
+      return res.status(403).json({ msg: "Tento účet je deaktivovaný." });
+    }
+
     const hashedPassword = md5(password);
 
     if (hashedPassword !== user.password) {

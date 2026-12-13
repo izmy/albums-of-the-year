@@ -29,7 +29,7 @@ export const authorizeController = async (
     }
 
     const user = await User.findById({ _id: verified._id });
-    if (!user) return res.json(false);
+    if (!user || user.active === false) return res.json(false);
 
     return res.json(true);
   } catch (err) {
@@ -148,9 +148,17 @@ export const patchUser = async (
   }
 
   try {
-    const user = await User.findOne({ _id: req.params.userId });
-    const newUser = { ...user!.toObject(), ...req.body };
-    await User.updateOne({ _id: req.params.userId }, newUser);
+    const { name, role, showVotes } = req.body;
+    await User.updateOne(
+      { _id: req.params.userId },
+      {
+        $set: {
+          ...(name !== undefined && { name }),
+          ...(role !== undefined && { role }),
+          ...(showVotes !== undefined && { showVotes }),
+        },
+      }
+    );
 
     return res.sendStatus(200);
   } catch (err) {
