@@ -1,32 +1,33 @@
 import express from "express";
-import redisClient from "../db/redis";
 import { getSpotifyAccessToken } from "../controllers/spotify";
 
 const router = express.Router();
 
-router.get("/", (req, res, next) => {
-  redisClient.get("spotifyToken", (err, data) => {
-    if (err) throw err;
-    if (data !== null) {
-      const parsedData = JSON.parse(data);
-      const expiresAt = new Date(parsedData.expires_at);
-      const now = new Date();
+type SpotifyToken = Awaited<ReturnType<typeof getSpotifyAccessToken>>;
+let cachedToken: SpotifyToken | undefined;
+let pendingToken: Promise<SpotifyToken> | undefined;
 
-      if (now < expiresAt) {
-        return res.json(JSON.parse(data));
-      }
-    }
+router.get("/", async (_req, res) => {
+  if (cachedToken && Date.now() < cachedToken.expires_at) {
+    return res.json(cachedToken);
+  }
 
-    getSpotifyAccessToken().then((accessToken) => {
-      const expires_at = new Date().getTime() + accessToken.expires_in * 1000;
-      accessToken = {
-        ...accessToken,
-        expires_at,
-      };
-      redisClient.set("spotifyToken", JSON.stringify(accessToken));
-      return res.json(accessToken);
-    });
-  });
+  if (!pendingToken) {
+    pendingToken = getSpotifyAccessToken()
+      .then((token) => {
+        cachedToken = token;
+        return token;
+      })
+      .finally(() => {
+        pendingToken = undefined;
+      });
+  }
+
+  try {
+    return res.json(await pendingToken);
+  } catch {
+    return res.status(502).json({ error: "Could not obtain a Spotify token." });
+  }
 });
 
 export default router;

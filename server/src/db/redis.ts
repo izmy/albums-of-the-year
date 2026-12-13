@@ -14,9 +14,7 @@ if (process.env.REDISTOGO_URL) {
 }
 
 redisClient.on("error", (err) => {
-  console.log("REDIS URL", process.env.REDISTOGO_URL, process.env.REDIS_URL);
-  console.log("REDIS_AUTH_PASS", process.env.REDIS_AUTH_PASS);
-  console.log("REDIS ERROR", err);
+  console.error("Redis connection error:", (err as NodeJS.ErrnoException).code);
 });
 
 export default redisClient;
