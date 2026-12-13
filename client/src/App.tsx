@@ -35,7 +35,7 @@ const theme = createMuiTheme({
   },
 });
 
-const PrivateRoute = ({ children, ...rest }) => {
+const PrivateRoute = ({ children, adminOnly = false, ...rest }) => {
   const { userData } = React.useContext(UserContext);
 
   return (
@@ -52,6 +52,7 @@ const PrivateRoute = ({ children, ...rest }) => {
           const RESULTS_DISABLED = ["/nominate", "/voting", "/change"];
 
           if (
+            adminOnly ||
             (userData.phase === "NOMINATION" &&
               NOMINATION_DISABLED.includes(location.pathname)) ||
             (userData.phase === "VOTING" &&
@@ -147,7 +148,7 @@ const App = () => {
                     <Change />
                   </MainLayout>
                 </PrivateRoute>
-                <PrivateRoute path="/settings">
+                <PrivateRoute path="/settings" adminOnly>
                   <MainLayout>
                     <Settings />
                   </MainLayout>
