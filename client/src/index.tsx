@@ -3,6 +3,9 @@ import ReactDOM from "react-dom";
 import App from "./App";
 import "./index.scss";
 import reportWebVitals from "./reportWebVitals";
+import { editionYear } from "./config/config";
+
+document.title = `musicserver.cz - album roku ${editionYear}`;
 
 ReactDOM.render(
   <React.StrictMode>

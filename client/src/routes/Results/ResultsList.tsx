@@ -17,6 +17,7 @@ import { isAdmin } from "../../utils/users.utils";
 import { Vote } from "../../models/votes.types";
 import { getAllUsers } from "../../services/api/usersApi";
 import { UserList } from "../../models/user.types";
+import { chartTypes } from "../../config/config";
 
 export const ResultsList: React.FC = () => {
   const { userData } = React.useContext(UserContext);
@@ -49,7 +50,8 @@ export const ResultsList: React.FC = () => {
     const allVotes = await getAllVotes();
 
     const currentVotes = allVotes.data.filter(
-      (vote) => vote.type === "global-2025" || vote.type === "czech-2025"
+      (vote) =>
+        vote.type === chartTypes.global || vote.type === chartTypes.czech
     );
 
     setCurrentVotes(currentVotes);
@@ -118,7 +120,7 @@ export const ResultsList: React.FC = () => {
             <h2>Zahraniční alba</h2>
             <ResultsListTable
               results={
-                results.filter((vote) => vote.type === "global-2025")[0]
+                results.filter((vote) => vote.type === chartTypes.global)[0]
                   ?.results ?? []
               }
               currentVotes={currentVotes}
@@ -130,7 +132,7 @@ export const ResultsList: React.FC = () => {
             <h2>Česká alba</h2>
             <ResultsListTable
               results={
-                results.filter((vote) => vote.type === "czech-2025")[0]
+                results.filter((vote) => vote.type === chartTypes.czech)[0]
                   ?.results ?? []
               }
               currentVotes={currentVotes}

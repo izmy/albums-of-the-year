@@ -18,6 +18,7 @@ import { NominatedAlbumsListTable } from "./NominatedAlbumsTable";
 import { isAdmin } from "../../utils/users.utils";
 import { UserContext } from "../../services/UserContext";
 import { MIN_COUNT_OF_VOTERS, MIN_POINTS } from "../Voting/Voting";
+import { chartTypes, nominationChartTypes } from "../../config/config";
 
 export const NominatedAlbumsList: React.FC = () => {
   const [results, setResults] = React.useState<Results[]>([]);
@@ -33,10 +34,7 @@ export const NominatedAlbumsList: React.FC = () => {
 
   React.useEffect(() => {
     const fetchData = async () => {
-      const nominatedAlbums = await getNominatedAlbums([
-        "nomination-global-2025",
-        "nomination-czech-2025",
-      ]);
+      const nominatedAlbums = await getNominatedAlbums(nominationChartTypes);
       setNominatedAlbums(nominatedAlbums.data);
 
       const results = await getResults();
@@ -44,7 +42,7 @@ export const NominatedAlbumsList: React.FC = () => {
 
       const votingGlobal =
         results.data
-          .find((result) => result.type === "nomination-global-2025")
+          .find((result) => result.type === chartTypes.nominationGlobal)
           ?.results.filter(
             (vote) =>
               vote.countOfVoters >= MIN_COUNT_OF_VOTERS ||
@@ -56,7 +54,7 @@ export const NominatedAlbumsList: React.FC = () => {
 
       const votingCzech =
         results.data
-          .find((result) => result.type === "nomination-czech-2025")
+          .find((result) => result.type === chartTypes.nominationCzech)
           ?.results.filter(
             (vote) =>
               vote.countOfVoters >= MIN_COUNT_OF_VOTERS ||
@@ -120,7 +118,7 @@ export const NominatedAlbumsList: React.FC = () => {
           <NominatedAlbumsListTable
             results={
               nominatedAlbums
-                .filter((vote) => vote.type === "nomination-global-2025")[0]
+                .filter((vote) => vote.type === chartTypes.nominationGlobal)[0]
                 ?.results.sort((a, b) => a.artist.localeCompare(b.artist)) ?? []
             }
           />
@@ -128,7 +126,7 @@ export const NominatedAlbumsList: React.FC = () => {
           <NominatedAlbumsListTable
             results={
               nominatedAlbums
-                .filter((vote) => vote.type === "nomination-czech-2025")[0]
+                .filter((vote) => vote.type === chartTypes.nominationCzech)[0]
                 ?.results.sort((a, b) => a.artist.localeCompare(b.artist)) ?? []
             }
           />{" "}
@@ -150,7 +148,7 @@ export const NominatedAlbumsList: React.FC = () => {
           <ResultsListTable
             results={
               results.filter(
-                (vote) => vote.type === "nomination-global-2025"
+                (vote) => vote.type === chartTypes.nominationGlobal
               )[0]?.results ?? []
             }
             showWriteColumn={false}
@@ -159,8 +157,9 @@ export const NominatedAlbumsList: React.FC = () => {
           <h2>Česká alba</h2>
           <ResultsListTable
             results={
-              results.filter((vote) => vote.type === "nomination-czech-2025")[0]
-                ?.results ?? []
+              results.filter(
+                (vote) => vote.type === chartTypes.nominationCzech
+              )[0]?.results ?? []
             }
             showWriteColumn={false}
           />

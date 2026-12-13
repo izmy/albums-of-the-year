@@ -8,12 +8,16 @@ import { getUserVotes, saveVotes } from "../../services/api/votesApi";
 import SaveIcon from "@material-ui/icons/Save";
 import { UserContext } from "../../services/UserContext";
 import { LoadingSpinner } from "../../components/LoadingSpinner";
-import { chartsParameters } from "../../config/config";
+import {
+  chartTypes,
+  chartsParameters,
+  nominationChartTypes,
+  votingChartTypes,
+} from "../../config/config";
 import { VotingList } from "./VotingList";
 import { getResults } from "../../services/api/resultsApi";
 import { Results } from "../../models/results.types";
 import GetAppIcon from "@material-ui/icons/GetApp";
-import { ChartType } from "../../models/charts.types";
 
 export const MIN_COUNT_OF_VOTERS = 2;
 export const MIN_POINTS = 5;
@@ -73,43 +77,28 @@ export const Voting: React.FC = () => {
     if (userData?.user?._id && loading) {
       const fetchData = async () => {
         const results = await getResults();
-        const topResults = results.data.map((results) => {
-          if (results.type === "nomination-global-2025") {
-            const finalNomination = results.results
+        const topResults = results.data
+          .filter((result) =>
+            nominationChartTypes.some((type) => type === result.type)
+          )
+          .map((result) => ({
+            ...result,
+            results: result.results
               .filter(
                 (vote) =>
-                  vote.countOfVoters >= MIN_COUNT_OF_VOTERS || vote.points >= 5
+                  vote.countOfVoters >= MIN_COUNT_OF_VOTERS ||
+                  vote.points >= MIN_POINTS
               )
-              .sort((a, b) => a.artist.localeCompare(b.artist));
-
-            return {
-              ...results,
-              results: finalNomination,
-            };
-          }
-          if (results.type === "nomination-czech-2025") {
-            const finalNomination = results.results
-              .filter(
-                (vote) =>
-                  vote.countOfVoters >= MIN_COUNT_OF_VOTERS || vote.points >= 5
-              )
-              .sort((a, b) => a.artist.localeCompare(b.artist));
-
-            return {
-              ...results,
-              results: finalNomination,
-            };
-          }
-          return results;
-        });
+              .sort((a, b) => a.artist.localeCompare(b.artist)),
+          }));
 
         setNominatedAlbumsResults(topResults);
 
         if (userData?.user === undefined) return;
-        const oldVotes = await getUserVotes(userData.user._id, [
-          "global-2025",
-          "czech-2025",
-        ]);
+        const oldVotes = await getUserVotes(
+          userData.user._id,
+          votingChartTypes
+        );
 
         if (oldVotes.data.length > 0) {
           for (const oldVote of oldVotes.data) {
@@ -135,71 +124,45 @@ export const Voting: React.FC = () => {
       userData?.user?._id &&
       window.confirm("Chcete načíst své nominace do formuláře?")
     ) {
-      const nominationVotes = await getUserVotes(userData.user._id, [
-        "nomination-global-2025",
-        "nomination-czech-2025",
-      ]);
+      const nominationVotes = await getUserVotes(
+        userData.user._id,
+        nominationChartTypes
+      );
 
-      const cleanNominationVotes = nominationVotes.data.map((vote) => ({
-        artist: vote.artist,
-        album: vote.album,
-      }));
+      setCharts((charts) =>
+        charts.map((chart) => {
+          const nominationType =
+            chart.type === chartTypes.global
+              ? chartTypes.nominationGlobal
+              : chartTypes.nominationCzech;
+          const eligibleAlbums = nominatedAlbumsResults.find(
+            (result) => result.type === nominationType
+          )?.results;
+          const importedVotes = nominationVotes.data
+            .filter(
+              (vote) =>
+                vote.type === nominationType &&
+                eligibleAlbums?.some(
+                  (album) =>
+                    album.artist === vote.artist && album.album === vote.album
+                )
+            )
+            .map(({ artist, album }, index) => ({
+              artist,
+              album,
+              rank: index + 1,
+              write: false,
+              type: chart.type,
+            }));
 
-      const globalNomination = nominatedAlbumsResults
-        .find((albums) => albums.type === "nomination-global-2025")
-        ?.results.map((vote) => ({
-          artist: vote.artist,
-          album: vote.album,
-        }));
-
-      const intersectionGlobalNomination = cleanNominationVotes
-        .filter((a) => globalNomination?.some((b) => a.artist === b.artist))
-        .map((item, index) => ({
-          ...item,
-          rank: index + 1,
-          write: false,
-          type: "global-2025" as ChartType,
-        }));
-
-      const czechNomination = nominatedAlbumsResults
-        .find((albums) => albums.type === "nomination-czech-2025")
-        ?.results.map((vote) => ({
-          artist: vote.artist,
-          album: vote.album,
-        }));
-
-      const intersectionCzechNomination = cleanNominationVotes
-        .filter((a) => czechNomination?.some((b) => a.artist === b.artist))
-        .map((item, index) => ({
-          ...item,
-          rank: index + 1,
-          write: false,
-          type: "czech-2025" as ChartType,
-        }));
-
-      setCharts((charts) => {
-        return charts.map((chart) => {
-          if (chart.type === "global-2025") {
-            const items = chart.items.map((item, index) => {
-              if (intersectionGlobalNomination[index] !== undefined) {
-                return intersectionGlobalNomination[index];
-              }
-              return item;
-            });
-            chart.items = items;
-          }
-          if (chart.type === "czech-2025") {
-            const items = chart.items.map((item, index) => {
-              if (intersectionCzechNomination[index] !== undefined) {
-                return intersectionCzechNomination[index];
-              }
-              return item;
-            });
-            chart.items = items;
-          }
-          return chart;
-        });
-      });
+          return {
+            ...chart,
+            items: chart.items.map(
+              (item, index) => importedVotes[index] ?? item
+            ),
+          };
+        })
+      );
     }
   };
 
@@ -207,10 +170,7 @@ export const Voting: React.FC = () => {
     const votes = convertChartsToVotes(charts, userData!.user!._id);
 
     try {
-      const saveVotesResult = await saveVotes(votes, [
-        "global-2025",
-        "czech-2025",
-      ]);
+      const saveVotesResult = await saveVotes(votes, votingChartTypes);
       if (saveVotesResult.status === 200) {
         setVoteStatus("success");
       } else {
@@ -244,7 +204,7 @@ export const Voting: React.FC = () => {
           items={charts[0].items}
           nominatedAlbumsResults={
             nominatedAlbumsResults
-              .find((vote) => vote.type === "nomination-global-2025")
+              .find((vote) => vote.type === chartTypes.nominationGlobal)
               ?.results.sort((a, b) => a.artist.localeCompare(b.artist)) ?? []
           }
           onSetVotingList={handleSetChart}
@@ -255,7 +215,7 @@ export const Voting: React.FC = () => {
           items={charts[1].items}
           nominatedAlbumsResults={
             nominatedAlbumsResults
-              .find((vote) => vote.type === "nomination-czech-2025")
+              .find((vote) => vote.type === chartTypes.nominationCzech)
               ?.results.sort((a, b) => a.artist.localeCompare(b.artist)) ?? []
           }
           onSetVotingList={handleSetChart}

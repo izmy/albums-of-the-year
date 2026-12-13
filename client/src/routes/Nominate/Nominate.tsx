@@ -9,7 +9,10 @@ import { NominateList } from "./NominateList";
 import SaveIcon from "@material-ui/icons/Save";
 import { UserContext } from "../../services/UserContext";
 import { LoadingSpinner } from "../../components/LoadingSpinner";
-import { nominationChartsParameters } from "../../config/config";
+import {
+  nominationChartsParameters,
+  nominationChartTypes,
+} from "../../config/config";
 
 export const Nominate: React.FC = () => {
   const { userData } = React.useContext(UserContext);
@@ -63,10 +66,10 @@ export const Nominate: React.FC = () => {
     if (userData?.user?._id && loading) {
       const fetchData = async () => {
         if (userData?.user === undefined) return;
-        const oldVotes = await getUserVotes(userData.user._id, [
-          "nomination-global-2025",
-          "nomination-czech-2025",
-        ]);
+        const oldVotes = await getUserVotes(
+          userData.user._id,
+          nominationChartTypes
+        );
 
         if (oldVotes.data.length > 0) {
           for (const oldVote of oldVotes.data) {
@@ -91,10 +94,7 @@ export const Nominate: React.FC = () => {
     const votes = convertChartsToVotes(charts, userData!.user!._id);
 
     try {
-      const saveVotesResult = await saveVotes(votes, [
-        "nomination-global-2025",
-        "nomination-czech-2025",
-      ]);
+      const saveVotesResult = await saveVotes(votes, nominationChartTypes);
       if (saveVotesResult.status === 200) {
         setVoteStatus("success");
       } else {

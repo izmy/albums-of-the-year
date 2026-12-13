@@ -4,10 +4,7 @@ export type ChartType =
   | "global"
   | "czech"
   | "test"
-  | "nomination-global-2025"
-  | "nomination-czech-2025"
-  | "global-2025"
-  | "czech-2025";
+  | `${"nomination-" | ""}${"global" | "czech"}-${number}`;
 
 export type Chart = {
   title: string;

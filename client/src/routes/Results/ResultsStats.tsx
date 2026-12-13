@@ -9,6 +9,7 @@ import {
 import { StyledTableCell, StyledTableRow } from "../../components/StyledTable";
 import { getUsersVotesCount } from "../../services/api/resultsApi";
 import { LoadingSpinner } from "../../components/LoadingSpinner";
+import { activeChartTypes, chartTypes } from "../../config/config";
 
 export const ResultsStats: React.FC = () => {
   const [usersVotesCount, setUsersVotesCount] = React.useState<any[]>([]);
@@ -17,7 +18,11 @@ export const ResultsStats: React.FC = () => {
   React.useEffect(() => {
     const fetchData = async () => {
       const usersVotesCount = await getUsersVotesCount();
-      setUsersVotesCount(usersVotesCount.data);
+      setUsersVotesCount(
+        usersVotesCount.data.filter((user) =>
+          user.votes.some((vote) => activeChartTypes.includes(vote.type))
+        )
+      );
 
       setLoading(false);
     };
@@ -53,20 +58,21 @@ export const ResultsStats: React.FC = () => {
                 <StyledTableCell scope="row">{u.user}</StyledTableCell>
                 <StyledTableCell scope="row">
                   {u.votes.find(
-                    (vote) => vote.type === "nomination-global-2025"
+                    (vote) => vote.type === chartTypes.nominationGlobal
                   )?.count ?? 0}
                 </StyledTableCell>
                 <StyledTableCell scope="row">
-                  {u.votes.find((vote) => vote.type === "global-2025")?.count ??
-                    0}
-                </StyledTableCell>
-                <StyledTableCell scope="row">
-                  {u.votes.find((vote) => vote.type === "nomination-czech-2025")
+                  {u.votes.find((vote) => vote.type === chartTypes.global)
                     ?.count ?? 0}
                 </StyledTableCell>
                 <StyledTableCell scope="row">
-                  {u.votes.find((vote) => vote.type === "czech-2025")?.count ??
-                    0}
+                  {u.votes.find(
+                    (vote) => vote.type === chartTypes.nominationCzech
+                  )?.count ?? 0}
+                </StyledTableCell>
+                <StyledTableCell scope="row">
+                  {u.votes.find((vote) => vote.type === chartTypes.czech)
+                    ?.count ?? 0}
                 </StyledTableCell>
               </StyledTableRow>
             ))}
@@ -79,7 +85,7 @@ export const ResultsStats: React.FC = () => {
                   {usersVotesCount.reduce((acc, curr) => {
                     const count =
                       curr.votes?.find(
-                        (v) => v.type === "nomination-global-2025"
+                        (v) => v.type === chartTypes.nominationGlobal
                       )?.count ?? 0;
                     return acc + count;
                   }, 0)}
@@ -89,7 +95,7 @@ export const ResultsStats: React.FC = () => {
                 <strong>
                   {usersVotesCount.reduce((acc, curr) => {
                     const count =
-                      curr.votes?.find((v) => v.type === "global-2025")
+                      curr.votes?.find((v) => v.type === chartTypes.global)
                         ?.count ?? 0;
                     return acc + count;
                   }, 0)}
@@ -100,7 +106,7 @@ export const ResultsStats: React.FC = () => {
                   {usersVotesCount.reduce((acc, curr) => {
                     const count =
                       curr.votes?.find(
-                        (v) => v.type === "nomination-czech-2025"
+                        (v) => v.type === chartTypes.nominationCzech
                       )?.count ?? 0;
                     return acc + count;
                   }, 0)}
@@ -110,8 +116,8 @@ export const ResultsStats: React.FC = () => {
                 <strong>
                   {usersVotesCount.reduce((acc, curr) => {
                     const count =
-                      curr.votes?.find((v) => v.type === "czech-2025")?.count ??
-                      0;
+                      curr.votes?.find((v) => v.type === chartTypes.czech)
+                        ?.count ?? 0;
                     return acc + count;
                   }, 0)}
                 </strong>

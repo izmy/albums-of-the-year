@@ -9,6 +9,7 @@ import CloseIcon from "@material-ui/icons/Close";
 import { ResultsVotersTable } from "./ResultsVotersTable";
 import { User } from "../../models/user.types";
 import { updateUserShowVotes } from "../../services/api/usersApi";
+import { activeChartTypes, chartTypes } from "../../config/config";
 
 const DisableButton = styled(Button)`
   text-decoration: none;
@@ -62,7 +63,11 @@ export const ResultsVoters: React.FC<ResultsVotersProps> = ({ user }) => {
     const usersVotes = await getUsersVotes();
     setUsersVotes(usersVotes.data);
 
-    const userList = usersVotes.data.map((user) => user.user);
+    const userList = usersVotes.data
+      .filter((user) =>
+        user.votes.some((vote) => activeChartTypes.includes(vote.type))
+      )
+      .map((user) => user.user);
     setUserList(userList);
     setLoading(false);
   };
@@ -140,8 +145,9 @@ export const ResultsVoters: React.FC<ResultsVotersProps> = ({ user }) => {
             votes={
               usersVotes
                 ?.find((usersVotes) => usersVotes.user === selectedUser)
-                ?.votes.find((votes) => votes.type === "nomination-global-2025")
-                ?.votes ?? []
+                ?.votes.find(
+                  (votes) => votes.type === chartTypes.nominationGlobal
+                )?.votes ?? []
             }
           />
 
@@ -150,8 +156,8 @@ export const ResultsVoters: React.FC<ResultsVotersProps> = ({ user }) => {
             votes={
               usersVotes
                 ?.find((usersVotes) => usersVotes.user === selectedUser)
-                ?.votes.find((votes) => votes.type === "global-2025")?.votes ??
-              []
+                ?.votes.find((votes) => votes.type === chartTypes.global)
+                ?.votes ?? []
             }
           />
 
@@ -160,8 +166,9 @@ export const ResultsVoters: React.FC<ResultsVotersProps> = ({ user }) => {
             votes={
               usersVotes
                 ?.find((usersVotes) => usersVotes.user === selectedUser)
-                ?.votes.find((votes) => votes.type === "nomination-czech-2025")
-                ?.votes ?? []
+                ?.votes.find(
+                  (votes) => votes.type === chartTypes.nominationCzech
+                )?.votes ?? []
             }
           />
 
@@ -170,8 +177,8 @@ export const ResultsVoters: React.FC<ResultsVotersProps> = ({ user }) => {
             votes={
               usersVotes
                 ?.find((usersVotes) => usersVotes.user === selectedUser)
-                ?.votes.find((votes) => votes.type === "czech-2025")?.votes ??
-              []
+                ?.votes.find((votes) => votes.type === chartTypes.czech)
+                ?.votes ?? []
             }
           />
         </>
